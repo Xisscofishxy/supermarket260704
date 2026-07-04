@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏪 百货超市经营游戏</title>
+    
+    <!-- 引入Vue 3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    
+    <style>
+        /* ==================== CSS样式 ==================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        /* 内容区 */
+        .content {
+            padding: 20px;
+        }
+
+        /* 商品卡片 */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .product-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            background: white;
+        }
+
+        .product-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .product-card.low-stock {
+            border-color: #ffc107;
+            background: #fffbf0;
+        }
+
+        .product-card.out-of-stock {
+            border-color: #dc3545;
+            background: #fff5f5;
+            opacity: 0.6;
+        }
+
+        .product-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .product-category {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .category-日用品 { background: #e3f2fd; color: #1976d2; }
+        .category-食品 { background: #fff3e0; color: #f57c00; }
+        .category-电子 { background: #f3e5f5; color: #7b1fa2; }
+        .category-文具 { background: #e8f5e9; color: #388e3c; }
+
+        .product-info {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .stock-bar {
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .stock-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4caf50, #8bc34a);
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .stock-fill.low {
+            background: linear-gradient(90deg, #ff9800, #ffc107);
+        }
+
+        .stock-fill.critical {
+            background: linear-gradient(90deg, #f44336, #ff5722);
+        }
+
+        /* 按钮 */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary { background: #667eea; color: white; }
+        .btn-success { background: #4caf50; color: white; }
+        .btn-warning { background: #ff9800; color: white; }
+        .btn-danger { background: #f44336; color: white; }
+        .btn-info { background: #2196f3; color: white; }
+
+        .btn-large {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+        }
+
+        /* 弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .modal input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+
+        .modal input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .modal .btn-group {
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        /* 日志区 */
+        .log-area {
+            background: #f5f5f5;
+            border-radius: 12px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .log-item {
+            padding: 3px 0;
+            border-bottom: 1px solid #e8e8e8;
+        }
+
+        .log-item.good { color: #4caf50; }
+        .log-item.bad { color: #f44336; }
+        .log-item.info { color: #2196f3; }
+        .log-item.gold { color: #ff9800; font-weight: bold; }
+
+        /* 动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes moneyUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-30px); opacity: 0; }
+        }
+
+        .money-pop {
+            position: absolute;
+            color: #4caf50;
+            font-weight: bold;
+            animation: moneyUp 1s ease-out;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <!-- 头部信息 -->
+            <div class="header">
+                <h1>🏪 百货超市经营游戏</h1>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value">{{ gameData.money }}元</div>
+                        <div class="stat-label">💰 资金</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">{{ gameData.day }}天</div>
+                        <div class="stat-label">📅 天数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">{{ gameData.reputation }}/100</div>
+                        <div class="stat-label">⭐ 声誉</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 内容区 -->
+            <div class="content">
+                <!-- 按钮组 -->
+                <div class="btn-group">
+                    <button class="btn btn-success btn-large" @click="startBusiness" :disabled="isProcessing">
+                        🏪 开始营业
+                    </button>
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn btn-primary" @click="showBuyModal = true">📦 进货</button>
+                    <button class="btn btn-warning" @click="showPriceModal = true">💰 调价</button>
+                    <button class="btn btn-info" @click="showLog = !showLog">📋 {{ showLog ? '隐藏' : '显示' }}日志</button>
+                    <button class="btn btn-danger" @click="resetGame">🔄 重置</button>
+                </div>
+
+                <!-- 商品网格 -->
+                <h3 style="margin: 20px 0 10px;">📦 商品库存</h3>
+                <div class="product-grid">
+                    <div v-for="(info, name) in gameData.shop" 
+                         :key="name"
+                         class="product-card fade-in"
+                         :class="{
+                             'low-stock': info.库存 > 0 && info.库存 <= 10,
+                             'out-of-stock': info.库存 <= 0
+                         }">
+                        <div class="product-name">{{ name }}</div>
+                        <span class="product-category" :class="'category-' + (info.分类 || '其他')">
+                            {{ info.分类 || '其他' }}
+                        </span>
+                        <div class="product-info">
+                            <div>库存: {{ info.库存 }}个</div>
+                            <div>进价: {{ info.进价 }}元 | 售价: {{ info.售价 }}元</div>
+                            <div>利润: {{ info.售价 - info.进价 }}元/个</div>
+                        </div>
+                        <div class="stock-bar">
+                            <div class="stock-fill"
+                                 :class="{
+                                     'low': info.库存 <= 10 && info.库存 > 0,
+                                     'critical': info.库存 <= 0
+                                 }"
+                                 :style="{ width: Math.min(100, info.库存 / 50 * 100) + '%' }">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 日志区 -->
+                <div v-if="showLog" class="log-area fade-in">
+                    <h4 style="margin-bottom: 10px;">📋 经营日志</h4>
+                    <div v-if="logs.length === 0" style="color: #999;">暂无日志，开始营业吧！</div>
+                    <div v-for="(log, index) in logs" :key="index" class="log-item" :class="log.type">
+                        {{ log.text }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 进货弹窗 -->
+        <div v-if="showBuyModal" class="modal-overlay" @click.self="showBuyModal = false">
+            <div class="modal fade-in">
+                <h2>📦 进货中心</h2>
+                <div v-for="(info, name) in gameData.shop" :key="name" style="margin-bottom: 15px;">
+                    <strong>{{ name }}</strong> (进价{{ info.进价 }}元/个, 库存{{ info.库存 }})
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="number" v-model.number="buyQuantities[name]" 
+                               placeholder="数量" min="0" style="width: 100px;">
+                        <span>= {{ (buyQuantities[name] || 0) * info.进价 }}元</span>
+                    </div>
+                </div>
+                <div style="text-align: right; font-weight: bold; margin: 15px 0;">
+                    总计: {{ totalBuyCost }}元
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-success" @click="buyProducts">确认进货</button>
+                    <button class="btn btn-danger" @click="showBuyModal = false; resetBuyQuantities()">取消</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 调价弹窗 -->
+        <div v-if="showPriceModal" class="modal-overlay" @click.self="showPriceModal = false">
+            <div class="modal fade-in">
+                <h2>💰 调整价格</h2>
+                <div v-for="(info, name) in gameData.shop" :key="name" style="margin-bottom: 15px;">
+                    <strong>{{ name }}</strong> (进价{{ info.进价 }}元, 当前售价{{ info.售价 }}元)
+                    <input type="number" v-model.number="newPrices[name]" 
+                           placeholder="新售价" :min="info.进价">
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-warning" @click="updatePrices">确认调价</button>
+                    <button class="btn btn-danger" @click="showPriceModal = false; resetNewPrices()">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== Vue 应用 ====================
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    gameData: {
+                        money: 5000,
+                        day: 1,
+                        reputation: 50,
+                        shop: {
+                            "卫生纸": { 进价: 5, 售价: 8, 库存: 30, 分类: "日用品", 热门度: 8 },
+                            "洗衣液": { 进价: 15, 售价: 25, 库存: 20, 分类: "日用品", 热门度: 6 },
+                            "零食": { 进价: 3, 售价: 6, 库存: 50, 分类: "食品", 热门度: 9 },
+                            "饮料": { 进价: 2, 售价: 4, 库存: 80, 分类: "食品", 热门度: 10 },
+                            "毛巾": { 进价: 8, 售价: 15, 库存: 15, 分类: "日用品", 热门度: 5 },
+                            "洗发水": { 进价: 12, 售价: 20, 库存: 25, 分类: "日用品", 热门度: 7 },
+                            "方便面": { 进价: 2, 售价: 5, 库存: 60, 分类: "食品", 热门度: 8 },
+                            "电池": { 进价: 3, 售价: 8, 库存: 40, 分类: "电子", 热门度: 6 },
+                            "笔记本": { 进价: 2, 售价: 5, 库存: 45, 分类: "文具", 热门度: 4 },
+                            "垃圾袋": { 进价: 3, 售价: 6, 库存: 35, 分类: "日用品", 热门度: 7 },
+                        }
+                    },
+                    showBuyModal: false,
+                    showPriceModal: false,
+                    showLog: false,
+                    isProcessing: false,
+                    logs: [],
+                    buyQuantities: {},
+                    newPrices: {},
+                    // 顾客类型
+                    customerTypes: [
+                        { name: "学生", emoji: "🎒", budget: [5, 30], maxBuy: 2, preferCategory: "食品", priceSensitive: true },
+                        { name: "上班族", emoji: "💼", budget: [15, 80], maxBuy: 3, preferCategory: "食品", priceSensitive: false },
+                        { name: "家庭主妇", emoji: "👩‍👧", budget: [30, 150], maxBuy: 5, preferCategory: "日用品", priceSensitive: true },
+                        { name: "老年人", emoji: "👴", budget: [10, 50], maxBuy: 2, preferCategory: "日用品", priceSensitive: true },
+                        { name: "年轻人", emoji: "🧑", budget: [20, 100], maxBuy: 4, preferCategory: "电子", priceSensitive: false },
+                    ]
+                };
+            },
+            computed: {
+                totalBuyCost() {
+                    let total = 0;
+                    for (let name in this.buyQuantities) {
+                        const qty = this.buyQuantities[name] || 0;
+                        total += qty * this.gameData.shop[name].进价;
+                    }
+                    return total;
+                }
+            },
+            methods: {
+                // 添加日志
+                addLog(text, type = 'info') {
+                    this.logs.unshift({ text, type });
+                    if (this.logs.length > 100) {
+                        this.logs.pop();
+                    }
+                },
+
+                // 重置进货数量
+                resetBuyQuantities() {
+                    this.buyQuantities = {};
+                },
+
+                // 重置价格
+                resetNewPrices() {
+                    this.newPrices = {};
+                },
+
+                // 进货
+                buyProducts() {
+                    let totalCost = 0;
+                    const purchases = [];
+
+                    for (let name in this.buyQuantities) {
+                        const qty = this.buyQuantities[name] || 0;
+                        if (qty > 0) {
+                            const cost = qty * this.gameData.shop[name].进价;
+                            totalCost += cost;
+                            purchases.push({ name, qty, cost });
+                        }
+                    }
+
+                    if (totalCost === 0) {
+                        alert('请至少选择一种商品进货！');
+                        return;
+                    }
+
+                    if (totalCost > this.gameData.money) {
+                        alert(`资金不足！需要${totalCost}元，你只有${this.gameData.money}元`);
+                        return;
+                    }
+
+                    // 执行进货
+                    this.gameData.money -= totalCost;
+                    for (let p of purchases) {
+                        this.gameData.shop[p.name].库存 += p.qty;
+                        this.addLog(`📦 进货 ${p.name} x${p.qty}，花费${p.cost}元`, 'info');
+                    }
+
+                    this.showBuyModal = false;
+                    this.resetBuyQuantities();
+                    this.addLog(`✅ 进货完成，总计花费${totalCost}元`, 'gold');
+                },
+
+                // 调价
+                updatePrices() {
+                    let changed = false;
+                    for (let name in this.newPrices) {
+                        const newPrice = this.newPrices[name];
+                        if (newPrice && newPrice >= this.gameData.shop[name].进价) {
+                            const oldPrice = this.gameData.shop[name].售价;
+                            this.gameData.shop[name].售价 = newPrice;
+                            this.addLog(`💰 ${name} 价格调整: ${oldPrice}元 → ${newPrice}元`, 'info');
+                            changed = true;
+                        }
+                    }
+
+                    if (!changed) {
+                        alert('请至少设置一个有效价格！');
+                        return;
+                    }
+
+                    this.showPriceModal = false;
+                    this.resetNewPrices();
+                },
+
+                // 开始营业
+                async startBusiness() {
+                    this.isProcessing = true;
+                    this.logs = [];
+                    
+                    this.addLog(`🏪 === 第${this.gameData.day}天营业开始 ===`, 'gold');
+
+                    // 计算顾客数量
+                    const baseCustomers = Math.floor(Math.random() * 8) + 5;
+                    const reputationBonus = Math.floor(this.gameData.reputation / 10);
+                    const totalCustomers = baseCustomers + reputationBonus;
+                    
+                    this.addLog(`👥 今天来了 ${totalCustomers} 位顾客`, 'info');
+
+                    let dailyIncome = 0;
+                    const salesSummary = {};
+
+                    // 处理每位顾客
+                    for (let i = 0; i < totalCustomers; i++) {
+                        await this.sleep(200); // 动画延迟
+
+                        // 随机选择顾客类型
+                        const customer = this.customerTypes[Math.floor(Math.random() * this.customerTypes.length)];
+
+                        // 找出有库存的商品
+                        const available = Object.entries(this.gameData.shop)
+                            .filter(([name, info]) => info.库存 > 0);
+
+                        if (available.length === 0) {
+                            this.addLog(`  ${customer.emoji} 顾客${i+1}: 商品都卖完了...`, 'bad');
+                            this.gameData.reputation = Math.max(0, this.gameData.reputation - 1);
+                            continue;
+                        }
+
+                        // 偏好选择
+                        let want;
+                        const preferred = available.filter(([name, info]) => info.分类 === customer.preferCategory);
+                        
+                        if (preferred.length > 0 && Math.random() < 0.6) {
+                            const pick = preferred[Math.floor(Math.random() * preferred.length)];
+                            want = pick[0];
+                        } else {
+                            const pick = available[Math.floor(Math.random() * available.length)];
+                            want = pick[0];
+                        }
+
+                        const item = this.gameData.shop[want];
+                        
+                        // 价格敏感检查
+                        if (customer.priceSensitive && item.售价 > item.进价 * 3) {
+                            if (Math.random() < 0.4) {
+                                this.addLog(`  ${customer.emoji} ${customer.name}: ${want}太贵了，不买了`, 'bad');
+                                continue;
+                            }
+                        }
+
+                        // 计算购买数量
+                        const budget = Math.floor(Math.random() * (customer.budget[1] - customer.budget[0] + 1)) + customer.budget[0];
+                        const maxAfford = Math.floor(budget / item.售价);
+                        const wantBuy = Math.floor(Math.random() * customer.maxBuy) + 1;
+                        const buyNum = Math.min(wantBuy, maxAfford, item.库存);
+
+                        if (buyNum <= 0) {
+                            this.addLog(`  ${customer.emoji} ${customer.name}: 钱不够买${want}`, 'bad');
+                            continue;
+                        }
+
+                        // 完成交易
+                        const income = buyNum * item.售价;
+                        item.库存 -= buyNum;
+                        dailyIncome += income;
+
+                        if (!salesSummary[want]) {
+                            salesSummary[want] = { quantity: 0, revenue: 0 };
+                        }
+                        salesSummary[want].quantity += buyNum;
+                        salesSummary[want].revenue += income;
+
+                        this.addLog(`  ${customer.emoji} ${customer.name}: ${buyNum}个${want} 💰${income}元`, 'good');
+                    }
+
+                    // 日结
+                    const dailyCost = 200;
+                    this.gameData.money += dailyIncome - dailyCost;
+                    this.gameData.day += 1;
+
+                    // 声誉变化
+                    if (dailyIncome > 300) {
+                        this.gameData.reputation = Math.min(100, this.gameData.reputation + 3);
+                    } else if (dailyIncome > 100) {
+                        this.gameData.reputation = Math.min(100, this.gameData.reputation + 1);
+                    } else {
+                        this.gameData.reputation = Math.max(0, this.gameData.reputation - 1);
+                    }
+
+                    this.addLog(`📊 今日收入: ${dailyIncome}元 | 支出: ${dailyCost}元`, 'gold');
+                    this.addLog(`💰 当前资金: ${this.gameData.money}元 | ⭐ 声誉: ${this.gameData.reputation}`, 'gold');
+
+                    // 热销排行
+                    const sorted = Object.entries(salesSummary).sort((a, b) => b[1].revenue - a[1].revenue);
+                    if (sorted.length > 0) {
+                        this.addLog(`🔥 热销: ${sorted.slice(0, 3).map((s, i) => `${['🥇','🥈','🥉'][i]}${s[0]}`).join(' ')}`, 'info');
+                    }
+
+                    this.isProcessing = false;
+                },
+
+                // 重置游戏
+                resetGame() {
+                    if (confirm('确定要重置游戏吗？所有进度将丢失！')) {
+                        this.gameData = {
+                            money: 5000,
+                            day: 1,
+                            reputation: 50,
+                            shop: JSON.parse(JSON.stringify(this.gameData.shop))
+                        };
+                        // 重置库存
+                        const defaults = {
+                            "卫生纸": 30, "洗衣液": 20, "零食": 50, "饮料": 80,
+                            "毛巾": 15, "洗发水": 25, "方便面": 60, "电池": 40,
+                            "笔记本": 45, "垃圾袋": 35
+                        };
+                        for (let name in defaults) {
+                            if (this.gameData.shop[name]) {
+                                this.gameData.shop[name].库存 = defaults[name];
+                                this.gameData.shop[name].售价 = this.gameData.shop[name].进价 * 1.6;
+                            }
+                        }
+                        this.logs = [];
+                        this.addLog('🔄 游戏已重置', 'info');
+                    }
+                },
+
+                // 延迟函数
+                sleep(ms) {
+                    return new Promise(resolve => setTimeout(resolve, ms));
+                }
+            },
+            mounted() {
+                // 计算初始建议售价
+                for (let name in this.gameData.shop) {
+                    const info = this.gameData.shop[name];
+                    if (!info.售价 || info.售价 < info.进价) {
+                        info.售价 = Math.floor(info.进价 * 1.6);
+                    }
+                }
+                this.addLog('🏪 欢迎来到百货超市！点击"开始营业"吧~', 'gold');
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
